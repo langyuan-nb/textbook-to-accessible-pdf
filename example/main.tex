@@ -1,0 +1,31 @@
+% Compile three times with LuaLaTeX:  lualatex main
+\DocumentMetadata{
+  lang          = en-US,
+  pdfversion    = 2.0,
+  pdfstandard   = ua-2,
+  tagging       = on,
+  tagging-setup = {math/setup=mathml-SE}  % store every equation as MathML
+}
+\documentclass[12pt]{book}
+\usepackage{amsmath,amsthm,mathtools,graphicx,varioref}
+\usepackage{unicode-math}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle  = {Basic Analysis I, Section 1.3: Absolute value and bounded functions},
+  pdfauthor = {Jiří Lebl},
+  pdfdisplaydoctitle = true
+}
+\input{macros}
+\begin{document}
+\setcounter{chapter}{1}
+\setcounter{section}{2}
+\input{section}
+\section*{About this version}
+Adapted from Jiří Lebl, \emph{Basic Analysis I: Introduction to Real Analysis},
+Section 1.3, \url{https://www.jirka.org/ra/}. The original is licensed under
+CC BY-SA 4.0, \url{https://creativecommons.org/licenses/by-sa/4.0/}, and this
+version is shared under the same licence. Langyuan changed the layout and fonts,
+added tags and MathML, turned links to other sections into plain text, and may
+have changed the numbering. The author has not reviewed or endorsed this version.
+\end{document}

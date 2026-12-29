@@ -1,0 +1,50 @@
+% Small replacements for the commands that this section uses.
+% The book's own preamble loads many more packages for its print design.
+
+% Maths
+\newcommand{\R}{{\mathbb{R}}}
+\newcommand{\sabs}[1]{\lvert {#1} \rvert}
+\newcommand{\abs}[1]{\left\lvert {#1} \right\rvert}
+\newcommand{\babs}[1]{\bigl\lvert {#1} \bigr\rvert}
+\newcommand{\nicefrac}[2]{#1/#2}
+\newcommand{\avoidbreak}{\postdisplaypenalty=100}
+
+% Figure: the third argument is the author's text description.
+% It becomes the alt text. The second (the file name) is replaced by our copy.
+\newenvironment{myfigureht}{\begin{figure}[ht]\centering}{\end{figure}}
+\newcommand{\myincludegraphics}[3][]{\includegraphics[#1,alt={#3}]{figure}}
+
+% Index and glossary entries are not needed for a single section
+\newcommand{\myindex}[1]{#1}
+\renewcommand{\index}[1]{}
+\newcommand{\glsadd}[1]{}
+
+% Text
+\newcommand{\myquote}[1]{“#1”}
+\newcommand{\sectionnotes}[1]{\par\noindent\emph{Note: #1}\par}
+\newcommand{\sectionnewpage}{}
+\newenvironment{exnote}{}{}
+
+% Theorems
+\theoremstyle{plain}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lemma}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}
+\newtheorem{defn}[thm]{Definition}
+\newtheorem{example}[thm]{Example}
+\newtheorem{exercise}{Exercise}[section]
+
+% Links whose text says what they point to
+\newcommand{\linkto}[2]{\hyperref[#2]{#1~\ref*{#2}}}
+\newcommand{\figureref}[1]{\linkto{Figure}{#1}}
+\newcommand{\exerciseref}[1]{\linkto{Exercise}{#1}}
+\newcommand{\propref}[1]{\linkto{Proposition}{#1}}
+\newcommand{\exampleref}[1]{\linkto{Example}{#1}}
+\newcommand{\thmref}[1]{\linkto{Theorem}{#1}}
+\newcommand{\defnref}[1]{\linkto{Definition}{#1}}
+\newcommand{\corref}[1]{\linkto{Corollary}{#1}}
+
+% List labels, used as \setenum{\alph{enumi})}\begin{enumerate}
+\newcommand{\setenum}[1]{\renewcommand{\theenumi}{#1}\renewcommand{\labelenumi}{\theenumi}}
