@@ -84,7 +84,7 @@ Three more cases, from small test files:
 | What was wrong | veraPDF, PDF/UA-2 | `count_check.py` |
 |---|---|---|
 | A figure without `alt`: LaTeX uses the file name as its description | passes | finds it |
-| A TikZ drawing without `alt`: it gets no tag, so a screen reader will not find it | passes | finds it |
+| A TikZ drawing without `alt`: it gets no figure tag. Equations used as labels stay behind as loose equations | passes | finds it |
 | A table without header cells | passes | finds it |
 
 This is not a fault in veraPDF. It checks whether a file follows the standard, and it cannot know what your source contained.
