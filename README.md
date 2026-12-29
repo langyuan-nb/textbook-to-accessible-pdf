@@ -79,21 +79,29 @@ We damaged the example on purpose and ran both checks:
 | The figure is replaced by a word | passes | finds it |
 | One equation is deleted | passes | finds it |
 
+Three more cases, from small test files:
+
+| What was wrong | veraPDF, PDF/UA-2 | `count_check.py` |
+|---|---|---|
+| A figure without `alt`: LaTeX uses the file name as its description | passes | finds it |
+| A TikZ drawing without `alt`: it gets no tag, so a screen reader will not find it | passes | finds it |
+| A table without header cells | passes | finds it |
+
 This is not a fault in veraPDF. It checks whether a file follows the standard, and it cannot know what your source contained.
 
-`count_check.py` has limits too. It compares numbers, so it cannot tell whether an equation or a description is correct. It does not follow your own commands: if a macro hides an equation, a list item or a figure, the numbers will differ. A drawing made inside LaTeX, for example with TikZ, may be reported as a figure without an image. Always look at the pages as well.
+`count_check.py` has limits too. It compares numbers, so it cannot tell whether an equation or a description is correct. It does not follow your own commands: if a macro hides an equation, a list item or a figure, the numbers will differ. Always look at the pages as well.
 
 ## Problems we met
 
 | Problem | What we did |
 |---|---|
 | The book's preamble loads dozens of packages for its print design | We did not try to tag them all. `example/macros.tex` defines only what this section uses |
-| `\begin{enumerate}[a)]` stopped the run, because we did not load the book's list package | We set the labels with `\theenumi` and `\labelenumi`, so references to items still work |
+| `\begin{enumerate}[a)]` causes an error, and the label is lost. In our tests this also happened with the `enumerate` package and with `enumitem` and its `shortlabels` option | We set `\theenumi` and `\labelenumi`. With `enumitem`, `[label=\alph*)]` works too |
 | `\qedhere` inside `split` caused a Lua error | We removed it. The proof end mark falls on the next line |
 | The figure's fonts had no map to Unicode, and PDF/UA-2 asks for one | We turned its letters into outlines: `gs -o figure.pdf -sDEVICE=pdfwrite -dNoOutputFonts boundedfunc.pdf` |
 | Links to other sections had no target | We made them plain text |
 
-The longer story is in [our article](https://langyuan.pages.dev/latex-to-accessible-pdf).
+More in our articles: [what broke on this section](https://langyuan.pages.dev/latex-to-accessible-pdf) and [errors and silent faults, with fixes](https://langyuan.pages.dev/latex-tagged-pdf-errors).
 
 ## Files
 

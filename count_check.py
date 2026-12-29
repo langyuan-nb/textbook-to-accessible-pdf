@@ -7,7 +7,8 @@
 
 Pass the files that hold the text, not the ones that only define commands.
 A PDF can pass a PDF/UA checker although a figure or an equation is missing.
-This script catches that case. It compares numbers only. It cannot tell whether
+This script catches that case. It also reports figures without a real
+description and tables without header cells. It compares numbers only. It cannot tell whether
 an equation or a description is correct, so look at the pages as well.
 
 Exit code: 0 = all counts agree, 1 = something differs, 2 = could not check.
@@ -32,17 +33,35 @@ MATH = re.compile(
 )
 
 
+FILE_NAME = re.compile(r"[^\s]+\.(pdf|png|jpe?g|svg|eps|gif|webp)", re.I)
+
+
+def bad_description(text):
+    """LaTeX uses the file name when a figure has no alt text, so refuse that too."""
+    text = (text or "").strip()
+    if not text:
+        return "has no description"
+    if FILE_NAME.fullmatch(text):
+        return f"has only a file name as its description: {text}"
+    return None
+
+
 def count_source(paths, figure_command):
     text = ""
     for path in paths:
         with open(path, encoding="utf-8") as f:
             text += f.read() + "\n"
     text = re.sub(r"(?<!\\)%.*", "", text)
+    # a tikzpicture without alt text (or the artifact key) is silently left out of the tags
+    options = re.findall(r"\\begin\{tikzpicture\}\s*(\[[^\]]*\])?", text)
+    silent = sum(not re.search(r"\b(alt|actualtext|artifact)\b", o) for o in options)
+    drawings = sum(bool(re.search(r"\balt\b", o)) for o in options)
+    problems = [f"{silent} tikzpicture without alt text: screen readers will not find it"] if silent else []
     return {
         "equations": len(MATH.findall(text)),
         "list items": len(re.findall(r"\\item(?![A-Za-z])", text)),
-        "figures": len(re.findall(r"\\" + re.escape(figure_command) + r"(?![A-Za-z])", text)),
-    }
+        "figures": len(re.findall(r"\\" + re.escape(figure_command) + r"(?![A-Za-z])", text)) + drawings,
+    }, problems, drawings
 
 
 class Page(HTMLParser):
@@ -50,7 +69,11 @@ class Page(HTMLParser):
 
     def __init__(self, folder):
         super().__init__()
-        self.folder, self.seen, self.problems = folder, Counter(), []
+        self.folder, self.seen, self.problems, self.header = folder, Counter(), [], True
+
+    def handle_endtag(self, tag):
+        if tag == "table" and not self.header:
+            self.problems.append(f"table {self.seen['tables']} has no header cells")
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -58,11 +81,16 @@ class Page(HTMLParser):
             self.seen["equations"] += 1
         elif tag == "li" and "footnote" not in (a.get("role") or "") and not (a.get("id") or "").startswith("fn"):
             self.seen["list items"] += 1
+        elif tag == "table":
+            self.seen["tables"] += 1
+            self.header = False
+        elif tag == "th":
+            self.header = True
         elif tag == "img":
             self.seen["figures"] += 1
             n, src = self.seen["figures"], a.get("src") or ""
-            if not (a.get("alt") or "").strip():
-                self.problems.append(f"figure {n} has no description")
+            if bad_description(a.get("alt")):
+                self.problems.append(f"figure {n} {bad_description(a.get('alt'))}")
             if not re.match(r"(https?:)?//|data:", src) and not os.path.isfile(
                     os.path.join(self.folder, unquote(src.split("?")[0]))):
                 self.problems.append(f"figure {n}: the file {src or '(none)'} is missing")
@@ -150,11 +178,14 @@ def count_pdf(path):
                 seen["list items"] += 1
             elif tag == "Figure":
                 seen["figures"] += 1
-                if not str(node.get("/Alt", "")).strip():
-                    problems.append(f"figure {seen['figures']} has no description")
+                if bad_description(str(node.get("/Alt", ""))):
+                    problems.append(f"figure {seen['figures']} {bad_description(str(node.get('/Alt', '')))}")
                 if not has_image(node, None):
-                    problems.append(f"figure {seen['figures']} has a tag but no image inside it "
-                                    "(missing file? drawings made in LaTeX also show up here)")
+                    seen["empty"] += 1
+            elif tag == "Table":
+                seen["tables"] += 1
+                if "TH" not in names(node.get("/K", pikepdf.Array()), set()):
+                    problems.append(f"table {seen['tables']} has no header cells")
             if "/K" in node:
                 walk(node.K)
 
@@ -170,7 +201,7 @@ def main():
                    help="command that inserts a figure (default: includegraphics)")
     a = p.parse_args()
     try:
-        source = count_source(a.tex, a.figure_command.lstrip("\\"))
+        source, source_problems, drawings = count_source(a.tex, a.figure_command.lstrip("\\"))
         is_html = a.output.lower().endswith((".html", ".htm", ".xhtml"))
         seen, problems = (count_html if is_html else count_pdf)(a.output)
     except ImportError:
@@ -179,6 +210,9 @@ def main():
     except Exception as e:  # unreadable, damaged or untagged file
         print("Could not check:", e, file=sys.stderr)
         return 2
+    problems = source_problems + problems
+    if seen["empty"] > drawings:  # a described TikZ drawing has no image file, which is fine
+        problems.append(f"{seen['empty'] - drawings} figure(s) tagged but without an image inside: is a file missing?")
     ok = not problems
     for what, n in source.items():
         same = n == seen[what]
