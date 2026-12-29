@@ -1,6 +1,6 @@
-# From a LaTeX textbook to an accessible PDF
+# From a LaTeX textbook to an accessible PDF and web page
 
-A worked example. We took one section of a real, openly licensed analysis textbook and made a tagged PDF in which every equation is stored as MathML. It passes veraPDF for PDF/UA-2.
+A worked example. We took one section of a real, openly licensed analysis textbook and made a tagged PDF in which every equation is stored as MathML. It passes veraPDF for PDF/UA-2. A second script makes a web page from the same source, and axe reports no violations on it.
 
 You can copy the settings, compile the example, and use `count_check.py` on your own files. The script finds missing equations and figures that a PDF/UA checker can let through.
 
@@ -34,6 +34,24 @@ ok  equations: 208 in the source, 208 in the PDF
 ok  list items: 18 in the source, 18 in the PDF
 ok  figures: 1 in the source, 1 in the PDF
 ```
+
+## Make the web page
+
+You also need [Pandoc](https://pandoc.org/) (we used 3.9). In the `example` folder, after compiling:
+
+```
+pdftocairo -svg figure.pdf figure.svg
+python3 to_html.py
+python3 ../count_check.py section.html section.tex --figure-command myincludegraphics
+```
+
+Pandoc turns the equations into MathML, but it drops some things. `to_html.py` puts them back:
+
+- theorem and exercise numbers with the section number, and the equation numbers, which it reads from `main.aux`
+- the words in links, such as "Proposition 1.3.1"
+- the description of the figure
+
+It stops if a link leads nowhere, an id is used twice or the figure has no description. While we wrote the script, these checks and `count_check.py` caught two of our own mistakes. The script is written for this section. For another text you will need to change the settings at the top.
 
 ## The settings that matter
 
@@ -82,14 +100,15 @@ The longer story is in [our article](https://langyuan.pages.dev/latex-to-accessi
 - `example/section.tex`: the section, with the small changes listed above
 - `example/macros.tex`, `example/main.tex`: our short preamble
 - `example/figure.pdf`: the book's figure, with outlined letters
-- `count_check.py`: compares a PDF with its source
+- `example/to_html.py`: makes the web page
+- `count_check.py`: compares a PDF or a web page with its source
 
 ## Licences
 
 Two licences apply:
 
-- **`example/` and `accessible.pdf`: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).** Adapted from Jiří Lebl, *Basic Analysis I: Introduction to Real Analysis*, Section 1.3, https://www.jirka.org/ra/. We changed the layout and fonts, added tags and MathML, outlined the letters in the figure, and turned links to other sections into plain text. The numbering may differ from the book. The author has not reviewed or endorsed this version.
-- **`count_check.py`: MIT**, see `LICENSE`.
+- **The rest of `example/`, and `accessible.pdf`: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).** Adapted from Jiří Lebl, *Basic Analysis I: Introduction to Real Analysis*, Section 1.3, https://www.jirka.org/ra/. We changed the layout and fonts, added tags and MathML, outlined the letters in the figure, and turned links to other sections into plain text. The numbering may differ from the book. The author has not reviewed or endorsed this version.
+- **`count_check.py` and `example/to_html.py`: MIT**, see `LICENSE`.
 
 ## Who made this
 
