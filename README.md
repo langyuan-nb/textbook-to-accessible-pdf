@@ -1,6 +1,6 @@
-# From a LaTeX textbook to an accessible PDF and web page
+# From a LaTeX textbook to an accessible PDF
 
-A worked example. We took one section of a real, openly licensed analysis textbook and made a tagged PDF in which every equation is stored as MathML. It passes veraPDF for PDF/UA-2. A second script makes a web page from the same source, and axe reports no violations on it.
+A worked example. We took one section of a real, openly licensed analysis textbook and made a tagged PDF in which every equation is stored as MathML. It passes veraPDF for PDF/UA-2.
 
 You can copy the settings, compile the example, and use `count_check.py` on your own files. The script finds missing equations and figures that a PDF/UA checker can let through.
 
@@ -35,24 +35,6 @@ ok  list items: 18 in the source, 18 in the PDF
 ok  figures: 1 in the source, 1 in the PDF
 ```
 
-## Make the web page
-
-You also need [Pandoc](https://pandoc.org/) (we used 3.9). In the `example` folder, after compiling:
-
-```
-pdftocairo -svg figure.pdf figure.svg
-python3 to_html.py
-python3 ../count_check.py section.html section.tex --figure-command myincludegraphics
-```
-
-Pandoc turns the equations into MathML, but it drops some things. `to_html.py` puts them back:
-
-- theorem and exercise numbers with the section number, and the equation numbers, which it reads from `main.aux`
-- the words in links, such as "Proposition 1.3.1"
-- the description of the figure
-
-It stops if a link leads nowhere, an id is used twice or the figure has no description. While we wrote the script, these checks and `count_check.py` caught two of our own mistakes. The script is written for this section. For another text you will need to change the settings at the top.
-
 ## The settings that matter
 
 These lines go before `\documentclass`:
@@ -79,44 +61,52 @@ We damaged the example on purpose and ran both checks:
 | The figure is replaced by a word | passes | finds it |
 | One equation is deleted | passes | finds it |
 
-Three more cases, from small test files:
-
-| What was wrong | veraPDF, PDF/UA-2 | `count_check.py` |
-|---|---|---|
-| A figure without `alt`: LaTeX uses the file name as its description | passes | finds it |
-| A TikZ drawing without `alt`: it gets no figure tag. Equations used as labels stay behind as loose equations | passes | finds it |
-| A table without header cells | passes | finds it |
-
 This is not a fault in veraPDF. It checks whether a file follows the standard, and it cannot know what your source contained.
 
-`count_check.py` has limits too. It compares numbers, so it cannot tell whether an equation or a description is correct. It does not follow your own commands: if a macro hides an equation, a list item or a figure, the numbers will differ. Always look at the pages as well.
+`count_check.py` has limits too. It compares numbers, so it cannot tell whether an equation or a description is correct. It does not follow your own commands: if a macro hides an equation, a list item or a figure, the numbers will differ. A drawing made inside LaTeX, for example with TikZ, may be reported as a figure without an image. Always look at the pages as well.
+
+## Table cells that swallow their neighbour
+
+This one happens when you tag a PDF that already exists. Word sometimes draws a whole table row with one text instruction and jumps between the columns with a very wide word space. If that instruction ends up in one cell, the page still looks right, but a screen reader reads two cells as one.
+
+`cells_good.pdf` and `cells_merged.pdf` look exactly the same, and both pass veraPDF for PDF/UA-1. In the second file, "NO" and "YES" share one cell:
+
+```
+$ python3 cell_check.py cells_merged.pdf
+page 1: TD holds text with a 7.4 em jump: "NO YES"
+9 cells checked, 1 suspicious
+```
+
+We met this in a real table while tagging an old report. The script looks for wide jumps inside a cell. It does not measure jumps in fonts with two-byte codes when they come from word spacing, and it cannot tell whether the headers are the right ones.
 
 ## Problems we met
 
 | Problem | What we did |
 |---|---|
 | The book's preamble loads dozens of packages for its print design | We did not try to tag them all. `example/macros.tex` defines only what this section uses |
-| `\begin{enumerate}[a)]` causes an error, and the label is lost. In our tests this also happened with the `enumerate` package and with `enumitem` and its `shortlabels` option | We set `\theenumi` and `\labelenumi`. With `enumitem`, `[label=\alph*)]` works too |
+| `\begin{enumerate}[a)]` stopped the run, because we did not load the book's list package | We set the labels with `\theenumi` and `\labelenumi`, so references to items still work |
 | `\qedhere` inside `split` caused a Lua error | We removed it. The proof end mark falls on the next line |
 | The figure's fonts had no map to Unicode, and PDF/UA-2 asks for one | We turned its letters into outlines: `gs -o figure.pdf -sDEVICE=pdfwrite -dNoOutputFonts boundedfunc.pdf` |
 | Links to other sections had no target | We made them plain text |
 
-More in our articles: [what broke on this section](https://langyuan.pages.dev/latex-to-accessible-pdf) and [errors and silent faults, with fixes](https://langyuan.pages.dev/latex-tagged-pdf-errors).
+The longer story is in [our article](https://langyuan.pages.dev/latex-to-accessible-pdf).
 
 ## Files
 
 - `example/section.tex`: the section, with the small changes listed above
 - `example/macros.tex`, `example/main.tex`: our short preamble
 - `example/figure.pdf`: the book's figure, with outlined letters
-- `example/to_html.py`: makes the web page
-- `count_check.py`: compares a PDF or a web page with its source
+- `count_check.py`: compares a PDF with its source
+- `cell_check.py`: finds table cells that hold the text of two cells
+- `cells_good.pdf`, `cells_merged.pdf`: the two test files, made by `make_cell_demo.py`
 
 ## Licences
 
 Two licences apply:
 
-- **The rest of `example/`, and `accessible.pdf`: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).** Adapted from Jiří Lebl, *Basic Analysis I: Introduction to Real Analysis*, Section 1.3, https://www.jirka.org/ra/. We changed the layout and fonts, added tags and MathML, outlined the letters in the figure, and turned links to other sections into plain text. The numbering may differ from the book. The author has not reviewed or endorsed this version.
-- **`count_check.py` and `example/to_html.py`: MIT**, see `LICENSE`.
+- **`example/` and `accessible.pdf`: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).** Adapted from Jiří Lebl, *Basic Analysis I: Introduction to Real Analysis*, Section 1.3, https://www.jirka.org/ra/. We changed the layout and fonts, added tags and MathML, outlined the letters in the figure, and turned links to other sections into plain text. The numbering may differ from the book. The author has not reviewed or endorsed this version.
+- **`count_check.py`, `cell_check.py`, `make_cell_demo.py`: MIT**, see `LICENSE`.
+- The two test PDFs contain the Liberation Sans font (SIL Open Font License 1.1).
 
 ## Who made this
 
