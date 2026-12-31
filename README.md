@@ -79,6 +79,8 @@ page 1: TD holds text with a 7.4 em jump: "NO YES"
 
 We met this in a real table while tagging an old report. The script looks for wide jumps inside a cell. It does not measure jumps in fonts with two-byte codes when they come from word spacing, and it cannot tell whether the headers are the right ones.
 
+For a first look at a PDF you did not make, try our [quick PDF accessibility check](https://langyuan.pages.dev/pdf-check). It runs in your browser, does not upload the file, and lists common problems with page numbers. It does not replace veraPDF or these scripts.
+
 ## Problems we met
 
 | Problem | What we did |
