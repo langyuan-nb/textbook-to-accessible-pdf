@@ -1,0 +1,25 @@
+% Compile three times with LuaLaTeX:  lualatex header_demo
+\DocumentMetadata{lang=en-US,pdfversion=2.0,pdfstandard=ua-2,tagging=on,tagging-setup={math/setup=mathml-SE}}
+\documentclass{article}
+\usepackage{amsmath,unicode-math,longtable,booktabs,hyperref}
+\hypersetup{pdftitle={Table headers in tagged LaTeX},pdfdisplaydoctitle=true}
+\newcommand{\hours}{\begin{tabular}{lrr}\toprule
+ & \multicolumn{2}{c}{Hours}\\ City & Rain & Sun\\\midrule
+ Oslo & 10 & 20\\ Rome & 30 & 40\\\bottomrule\end{tabular}}
+\begin{document}
+\section{No header row declared}
+\hours
+
+\section{Only the first header row declared}
+{\tagpdfsetup{table/header-rows={1}}\hours}
+
+\section{Both header rows declared}
+{\tagpdfsetup{table/header-rows={1,2}}\hours}
+
+\section{A longtable with endhead}
+\begin{longtable}{lrr}\toprule
+ & \multicolumn{2}{c}{Hours}\\ City & Rain & Sun\\\midrule\endhead
+ \bottomrule\endfoot
+ Oslo & 10 & 20\\ Rome & 30 & 40\\
+\end{longtable}
+\end{document}

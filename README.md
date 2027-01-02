@@ -79,6 +79,30 @@ page 1: TD holds text with a 7.4 em jump: "NO YES"
 
 We met this in a real table while tagging an old report. The script looks for wide jumps inside a cell. It does not measure jumps in fonts with two-byte codes when they come from word spacing, and it cannot tell whether the headers are the right ones.
 
+## Header rows that LaTeX does not know about
+
+LaTeX cannot guess which rows of a `tabular` are headers. You have to say so. If a table has two header rows and you declare only the first, the second becomes ordinary data, and "Rain" and "Sun" are no longer tied to their columns. The PDF still passes veraPDF for PDF/UA-2.
+
+`header_demo.tex` holds the same small table four times:
+
+| In the source | Header cells in the PDF | `header_check.py` |
+|---|---|---|
+| `tabular`, nothing declared | none | reports it |
+| `\tagpdfsetup{table/header-rows={1}}` | first row only | reports it |
+| `\tagpdfsetup{table/header-rows={1,2}}` | both rows | nothing to report |
+| `longtable`, header rows before `\endhead` | both rows, without any setting | nothing to report |
+
+```
+$ python3 header_check.py header_demo.pdf
+table 1, page 1: no header cells
+table 2, page 1: row 1 has a header over 2 columns, but row 2 has no header cells
+4 tables checked, 2 to look at
+```
+
+We also tried a `longtable` of 90 rows over three pages. The header is printed on every page but appears only once in the tags, so a screen reader should not meet it again in the middle of the data. A `longtable` without `\endhead` gets no header cells.
+
+The script reads only the tags. It cannot tell whether a header is the right one, and a wide title above a table may be reported although nothing is wrong.
+
 For a first look at a PDF you did not make, try our [quick PDF accessibility check](https://langyuan.pages.dev/pdf-check). It runs in your browser, does not upload the file, and lists common problems with page numbers. It does not replace veraPDF or these scripts.
 
 ## Problems we met
@@ -100,6 +124,8 @@ The longer story is in [our article](https://langyuan.pages.dev/latex-to-accessi
 - `example/figure.pdf`: the book's figure, with outlined letters
 - `count_check.py`: compares a PDF with its source
 - `cell_check.py`: finds table cells that hold the text of two cells
+- `header_check.py`: finds tables with missing header cells
+- `header_demo.tex`: the test file for it
 - `cells_good.pdf`, `cells_merged.pdf`: the two test files, made by `make_cell_demo.py`
 
 ## Licences
@@ -107,7 +133,7 @@ The longer story is in [our article](https://langyuan.pages.dev/latex-to-accessi
 Two licences apply:
 
 - **`example/` and `accessible.pdf`: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).** Adapted from Jiří Lebl, *Basic Analysis I: Introduction to Real Analysis*, Section 1.3, https://www.jirka.org/ra/. We changed the layout and fonts, added tags and MathML, outlined the letters in the figure, and turned links to other sections into plain text. The numbering may differ from the book. The author has not reviewed or endorsed this version.
-- **`count_check.py`, `cell_check.py`, `make_cell_demo.py`: MIT**, see `LICENSE`.
+- **`count_check.py`, `cell_check.py`, `make_cell_demo.py`, `header_check.py`, `header_demo.tex`: MIT**, see `LICENSE`.
 - The two test PDFs contain the Liberation Sans font (SIL Open Font License 1.1).
 
 ## Who made this
